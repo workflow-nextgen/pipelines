@@ -1,0 +1,17 @@
+name: Self-test
+
+# Prueba el workflow reutilizable contra un mini proyecto (tests-fixture/)
+# para detectar errores antes de que afecten a los repos que lo usan.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  self-test:
+    uses: ./.github/workflows/python-ci.yml
+    with:
+      working-directory: tests-fixture

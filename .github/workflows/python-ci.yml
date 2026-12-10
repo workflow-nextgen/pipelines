@@ -1,0 +1,73 @@
+name: Python CI
+
+# Workflow reutilizable: otros repositorios lo invocan con
+#   uses: Workflow-NextGen/pipelines/.github/workflows/python-ci.yml@main
+on:
+  workflow_call:
+    inputs:
+      python-version:
+        description: Versión de Python
+        type: string
+        default: "3.12"
+      requirements-file:
+        description: Ruta del requirements.txt, relativa a working-directory
+        type: string
+        default: src/requirements.txt
+      bandit-skip:
+        description: Reglas de bandit a ignorar (separadas por comas)
+        type: string
+        default: "B101,B501"
+      working-directory:
+        description: Directorio del proyecto dentro del repositorio
+        type: string
+        default: "."
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+    working-directory: ${{ inputs.working-directory }}
+
+jobs:
+  lint-pep8:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python-version }}
+      - name: Instalar flake8
+        run: python -m pip install flake8
+      - name: flake8
+        # La configuración (longitud de línea, ignores) la lee de setup.cfg del proyecto.
+        run: python -m flake8 --show-source
+
+  sast-bandit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python-version }}
+      - name: Instalar bandit
+        run: python -m pip install bandit
+      - name: bandit
+        env:
+          BANDIT_SKIP: ${{ inputs.bandit-skip }}
+        run: python -m bandit -r . --exclude ./.git,./.venv,./venv,./tests -s "$BANDIT_SKIP"
+
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python-version }}
+          cache: pip
+          cache-dependency-path: ${{ inputs.working-directory }}/${{ inputs.requirements-file }}
+      - name: Instalar dependencias
+        run: python -m pip install -r "${{ inputs.requirements-file }}"
+      - name: Tests
+        run: bash run_tests.sh
