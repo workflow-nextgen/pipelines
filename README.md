@@ -79,6 +79,52 @@ En **Settings → Rulesets** (o *Branches*) sobre `main`:
 - Require status checks to pass: `self-test / lint-pep8`, `self-test / sast-bandit`, `self-test / unit-tests`
 - Block force pushes
 
+## Script: `scripts/Protect-Main.ps1`
+
+Los repos creados desde el template **no heredan** la protección de `main`. Este script crea en un repo
+el ruleset `protect-main` con un solo comando, con las mismas reglas que tienen `pipelines` y `python-skeleton`.
+
+### Requisitos
+
+- [GitHub CLI](https://cli.github.com/) (`gh`) instalado y autenticado (`gh auth login`).
+- Ser administrador del repositorio.
+
+### Uso
+
+```powershell
+# Proyecto creado desde python-skeleton (checks "ci / ...")
+.\scripts\Protect-Main.ps1 -Repo Workflow-NextGen/mi-proyecto
+
+# Repo con otro prefijo de checks
+.\scripts\Protect-Main.ps1 -Repo Workflow-NextGen/pipelines -Prefix self-test
+```
+
+Si PowerShell bloquea la ejecución por la política de scripts:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\Protect-Main.ps1 -Repo Workflow-NextGen/mi-proyecto
+```
+
+### Parámetros
+
+| Parámetro | Por defecto | Descripción |
+|---|---|---|
+| `-Repo` | (obligatorio) | Repositorio en formato `owner/nombre` |
+| `-Prefix` | `ci` | Prefijo de los checks: el check final es `<prefijo> / <job>` |
+| `-Jobs` | `lint-pep8`, `sast-bandit`, `unit-tests` | Jobs que deben pasar antes del merge |
+| `-Approvals` | `0` | Aprobaciones requeridas. Con una sola cuenta, mantener en 0 |
+
+### Qué configura
+
+- Pull Request obligatorio para entrar en `main`.
+- Los checks indicados deben pasar, con la rama actualizada respecto a `main`.
+- Sin force-push y sin borrado de `main`.
+- Sin excepciones: las reglas también aplican a los administradores.
+
+Si el repo ya tiene una regla `protect-main`, el script no hace nada, así que se puede repetir sin riesgo.
+Los nombres de los checks deben coincidir con los jobs del workflow; si se añaden jobs nuevos a
+`python-ci.yml`, hay que pasarlos con `-Jobs`.
+
 ## Qué no incluye (todavía)
 
 No hay lint de Dockerfile, construcción de imágenes, documentación ni despliegue. Si hacen falta, se añaden
